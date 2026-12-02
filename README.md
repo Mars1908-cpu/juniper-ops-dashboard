@@ -21,21 +21,32 @@ Exactly six commands per switch, nothing else:
 
 - **Dashboard per switch** — stat tiles, graphs (NTP stratum, NTP offset,
   BGP established/down, alarm count over time), an active-alarms panel, and
-  NTP/BGP/hardware tables
-- **Execute Now** button for an on-demand check, independent of the daily
-  schedule
-- **Email notifications**, set up entirely from the UI (`Email Settings` in
-  the top nav): SMTP host/port/security/credentials, a Send Test Email
-  button, and two independent toggles —
+  NTP/BGP/hardware tables. **Viewable by anyone, no login required.**
+- **Admin login** gates every action that changes something: adding or
+  removing a switch, Execute Now, email settings, and Manage Commands (see
+  below). The admin account is a single random username/password generated
+  automatically on first startup — see "Admin login" below.
+- **Execute Now** button (admin only) for an on-demand check, independent
+  of the daily schedule
+- **Manage Commands** (admin only) — add extra `show` commands that run
+  against every switch alongside the 6 built-in ones. There's no custom
+  chart or parser for these; output shows as raw text in a "Custom Command
+  Output" panel on each switch's dashboard (visible to everyone, same as
+  the rest of the dashboard). The admin page suggests related commands
+  (`show chassis environment`, `show bgp neighbor`, `show route summary`,
+  etc.) as one-click adds.
+- **Email notifications** (admin only to configure), set up entirely from
+  the UI (`Email Settings` in the top nav): SMTP host/port/security/
+  credentials, a Send Test Email button, and two independent toggles —
   - an **alert email** the moment a check finds an active chassis alarm, an
     unsynchronized NTP state, or a down BGP peer
   - a **daily summary email** after the 9:00 AM run, covering every switch
     in one table
-- **Load Sample Data** button on the switches page — seeds a demo switch
-  with 14 days of simulated history (including a couple of simulated
-  "incident days") so the dashboard and graphs are fully populated without
-  needing a real device. Demo switches are badged `DEMO`, never make a real
-  network connection, and can be removed like any other switch.
+- **Load Sample Data** button (admin only) — seeds a demo switch with 14
+  days of simulated history (including a couple of simulated "incident
+  days") so the dashboard and graphs are fully populated without needing a
+  real device. Demo switches are badged `DEMO`, never make a real network
+  connection, and can be removed like any other switch.
 
 ## Prerequisites
 
@@ -65,7 +76,10 @@ pip install -r requirements.txt
 uvicorn app.main:app --host 0.0.0.0 --port 8001
 ```
 
-Open `http://<this-machine-ip>:8001/switches`. Either:
+Open `http://<this-machine-ip>:8001/switches` — this works right away with
+no login, showing an empty (or sample) dashboard. To add a switch, manage
+commands, or configure email, click **Admin Login** and see "Admin login"
+below for the generated credentials. Once logged in, either:
 
 - fill in a real switch's name/IP/port/username/password and submit — it
   connects immediately and runs the first check, or
@@ -120,6 +134,31 @@ journalctl -u juniper-ops-dashboard -f
 sudo ufw allow 8001/tcp
 ```
 
+## Admin login
+
+A single admin username and password are generated automatically the first
+time the app starts — there's nothing to set up. Retrieve them from
+whichever server you deployed to:
+
+```bash
+cat $JOPS_HOME/admin_credentials.txt
+# or, if running under systemd:
+journalctl -u juniper-ops-dashboard | grep "Generated admin credentials"
+```
+
+(`$JOPS_HOME` defaults to `~/.juniper_ops_dashboard`, or wherever you set it
+per the instructions above.) The password is only ever shown this one time
+— it's stored as a salted hash afterward, not in plaintext. If you lose it,
+generate a new one:
+
+```bash
+source venv/bin/activate   # or wherever your venv lives
+python -m app.reset_admin
+```
+
+Logging in opens a 12-hour session (cookie-based). **Logout** is in the top
+nav once you're in.
+
 ## Setting up email notifications
 
 Open **Email Settings** in the top nav and fill in your SMTP provider's
@@ -141,14 +180,22 @@ sudo systemctl restart juniper-ops-dashboard   # if running under systemd
 
 ## Security notes
 
-- The web UI itself has **no login** — anything that can reach the HTTP
-  port can add/remove switches, change email settings, and read collected
-  data. Only run this on a trusted LAN/VPN, or put it behind a reverse proxy
-  with authentication and TLS if it needs to be reachable more broadly.
+- The switch list and every switch's dashboard are **public by design** —
+  viewable by anyone who can reach the HTTP port, no login required. Admin
+  login is required for anything that changes state (add/remove a switch,
+  Execute Now, email settings, Manage Commands). If even read-only
+  visibility is too much for your environment, put the whole app behind a
+  reverse proxy or VPN instead of exposing it directly.
+- The admin session cookie is signed with a secret key generated on first
+  run and stored in `$JOPS_HOME/session_secret.key`. Treat it like any
+  other credential file — if it leaks, forged sessions become possible.
 - Switch passwords and the SMTP password are encrypted at rest (Fernet/AES)
   using a key generated on first run and stored in `$JOPS_HOME/secret.key`
-  with `0600` permissions. Protect `$JOPS_HOME` like any other credential
-  store, and back it up (losing `secret.key` makes stored passwords
-  unrecoverable; losing the whole directory loses history too).
-- Nothing in this repo sends switch or SMTP credentials anywhere except the
-  switch itself and the SMTP server you configured.
+  with `0600` permissions. The admin password itself is never stored in
+  plaintext — only a salted PBKDF2 hash, in the database. Protect
+  `$JOPS_HOME` like any other credential store, and back it up (losing
+  `secret.key` makes stored switch/SMTP passwords unrecoverable; losing the
+  whole directory loses history too, and the admin account along with it —
+  `python -m app.reset_admin` recreates one).
+- Nothing in this repo sends switch, SMTP, or admin credentials anywhere
+  except the switch itself and the SMTP server you configured.
