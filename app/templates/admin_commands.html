@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Manage Commands - Juniper Ops{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>Manage Commands</h1>
+    <p class="muted">Extra commands run against every switch, in addition to the 6 built-in checks. Output is shown as raw text on each switch's dashboard &mdash; there's no chart or parsing for these.</p>
+  </div>
+</div>
+
+<section class="panel glow-panel">
+  <h2><span class="num-badge">+</span>Add a Command</h2>
+  <form method="post" action="/admin/commands" class="form-grid">
+    <label class="span-2">Command
+      <input type="text" name="command_text" placeholder="show chassis environment" required>
+    </label>
+    <label class="span-2">Label (optional)
+      <input type="text" name="label" placeholder="What this command is for">
+    </label>
+    <button type="submit" class="btn-primary">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+      Add Command
+    </button>
+  </form>
+</section>
+
+{% if suggestions %}
+<section class="panel">
+  <h2>Suggested Monitoring Commands</h2>
+  <p class="muted small" style="margin-top:-8px;margin-bottom:14px;">Related to the built-in uptime/alarm/NTP/hardware/BGP checks. Click one to add it immediately.</p>
+  <div class="suggestion-grid">
+    {% for s in suggestions %}
+    <form method="post" action="/admin/commands" class="suggestion-card">
+      <input type="hidden" name="command_text" value="{{ s.command }}">
+      <input type="hidden" name="label" value="{{ s.description }}">
+      <button type="submit" class="suggestion-button">
+        <code>{{ s.command }}</code>
+        <span class="muted small">{{ s.description }}</span>
+      </button>
+    </form>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="panel">
+  <h2>Active Custom Commands</h2>
+  {% if not commands %}
+    <p class="muted">No custom commands added yet. Add one above, or pick a suggestion.</p>
+  {% else %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Command</th><th>Label</th><th>Added</th><th></th></tr></thead>
+      <tbody>
+        {% for c in commands %}
+        <tr>
+          <td><code>{{ c.command_text }}</code></td>
+          <td>{{ c.label or "" }}</td>
+          <td class="muted small">{{ c.created_at }} UTC</td>
+          <td>
+            <form method="post" action="/admin/commands/{{ c.id }}/delete" onsubmit="return confirm('Remove this command? It stops running on the next check.');">
+              <button type="submit" class="link-danger">Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+
+{% endblock %}

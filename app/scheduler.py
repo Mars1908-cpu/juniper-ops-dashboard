@@ -16,22 +16,27 @@ def collect_one(switch_id: int, send_alert_if_issues: bool = True) -> dict:
     Returns a result dict used by collect_all() to build the daily digest."""
     switch = database.get_switch(switch_id)
     if not switch:
-        return {"switch": None, "status": "missing", "issues": [], "error_message": "Switch not found"}
+        return {"switch": None, "status": "missing", "issues": [], "error_message": "Switch not found", "custom_commands": {}}
+
+    custom_commands = [c["command_text"] for c in database.get_custom_commands()]
 
     if switch.get("is_demo"):
-        summary, metrics, issues, raw = demo_data.generate_live_point(switch_id)
+        summary, metrics, issues, raw = demo_data.generate_live_point(switch_id, custom_commands)
         database.save_collection(switch_id, "success", summary, raw, issues)
         database.save_metrics(switch_id, metrics)
         settings = database.get_email_settings()
         if send_alert_if_issues and issues and settings and settings.get("send_alerts"):
             emailer.send_alert_email(switch["name"], issues)
-        return {"switch": switch["name"], "status": "success", "issues": issues, "error_message": None}
+        return {
+            "switch": switch["name"], "status": "success", "issues": issues, "error_message": None,
+            "custom_commands": summary.get("custom_commands", {}),
+        }
 
     creds = dict(switch)
     creds["password"] = crypto.decrypt(switch["password_enc"])
 
     try:
-        summary, metrics, issues, raw = collect_and_parse(creds)
+        summary, metrics, issues, raw = collect_and_parse(creds, custom_commands)
         database.save_collection(switch_id, "success", summary, raw, issues)
         database.save_metrics(switch_id, metrics)
         logger.info("Collected data for switch %s (%s)", switch["name"], switch["host"])
@@ -40,7 +45,10 @@ def collect_one(switch_id: int, send_alert_if_issues: bool = True) -> dict:
         if send_alert_if_issues and issues and settings and settings.get("send_alerts"):
             emailer.send_alert_email(switch["name"], issues)
 
-        return {"switch": switch["name"], "status": "success", "issues": issues, "error_message": None}
+        return {
+            "switch": switch["name"], "status": "success", "issues": issues, "error_message": None,
+            "custom_commands": summary.get("custom_commands", {}),
+        }
     except CollectionError as e:
         database.save_collection(switch_id, "error", {}, {}, [], error_message=str(e))
         logger.error("Collection failed for switch %s: %s", switch["name"], e)

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Admin Login - Juniper Ops{% endblock %}
+{% block content %}
+
+<div class="login-wrap">
+  <div class="panel glow-panel login-card">
+    <div class="login-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    </div>
+    <h1>Admin Login</h1>
+    <p class="muted small">Required to add switches, manage commands, or configure email. The dashboard itself stays viewable without logging in.</p>
+
+    {% if error %}
+      <div class="status-banner error">Incorrect username or password.</div>
+    {% endif %}
+
+    <form method="post" action="/admin/login" class="form-grid stacked">
+      <input type="hidden" name="next" value="{{ next }}">
+      <label>Username
+        <input type="text" name="username" autocomplete="username" required autofocus>
+      </label>
+      <label>Password
+        <input type="password" name="password" autocomplete="current-password" required>
+      </label>
+      <button type="submit" class="btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
+        Log In
+      </button>
+    </form>
+
+    <p class="muted small login-hint">First time here? The generated username and password were printed to the server log and saved to <code>admin_credentials.txt</code> on first startup.</p>
+  </div>
+</div>
+
+{% endblock %}

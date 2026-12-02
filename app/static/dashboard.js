@@ -224,6 +224,24 @@ async function renderSummary() {
   renderNtpTable(summary.ntp_associations || {});
   renderBgpTable(summary.bgp_summary || {});
   renderHardwareTable(summary.chassis_hardware || {});
+  renderCustomCommands(summary.custom_commands || {});
+}
+
+function renderCustomCommands(customCommands) {
+  const section = document.getElementById("custom-commands-section");
+  const box = document.getElementById("custom-commands-box");
+  const entries = Object.entries(customCommands || {});
+  if (!entries.length) {
+    section.style.display = "none";
+    return;
+  }
+  section.style.display = "block";
+  box.innerHTML = entries.map(([cmd, output]) => `
+    <div class="custom-command-block">
+      <div class="custom-command-title"><code>${esc(cmd)}</code></div>
+      <pre class="raw-box">${esc(output)}</pre>
+    </div>
+  `).join("");
 }
 
 async function renderHistoryTable() {
@@ -235,22 +253,30 @@ async function renderHistoryTable() {
   ).join("");
 }
 
-document.getElementById("collect-now").addEventListener("click", async () => {
-  const btn = document.getElementById("collect-now");
-  const icon = document.getElementById("collect-icon");
-  btn.disabled = true;
-  icon.classList.add("spin");
-  showToast("Running checks on the switch...", "info");
-  try {
-    await fetch(`/switches/${switchId}/collect`, { method: "POST" });
-  } catch (e) {}
-  setTimeout(async () => {
-    await init();
-    btn.disabled = false;
-    icon.classList.remove("spin");
-    showToast("Check complete.", "success");
-  }, 9000);
-});
+const collectBtn = document.getElementById("collect-now");
+if (collectBtn) {
+  collectBtn.addEventListener("click", async () => {
+    const icon = document.getElementById("collect-icon");
+    collectBtn.disabled = true;
+    icon.classList.add("spin");
+    showToast("Running checks on the switch...", "info");
+    try {
+      const res = await fetch(`/switches/${switchId}/collect`, { method: "POST" });
+      if (res.status === 401) {
+        showToast("Admin login required.", "error");
+        collectBtn.disabled = false;
+        icon.classList.remove("spin");
+        return;
+      }
+    } catch (e) {}
+    setTimeout(async () => {
+      await init();
+      collectBtn.disabled = false;
+      icon.classList.remove("spin");
+      showToast("Check complete.", "success");
+    }, 9000);
+  });
+}
 
 async function init() {
   await renderSummary();

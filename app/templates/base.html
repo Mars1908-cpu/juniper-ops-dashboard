@@ -20,7 +20,15 @@
       </a>
       <nav class="topnav">
         <a href="/switches" class="{% if active == 'switches' %}active{% endif %}">Dashboard</a>
-        <a href="/settings/email" class="{% if active == 'email' %}active{% endif %}">Email Settings</a>
+        {% if is_admin %}
+          <a href="/admin/commands" class="{% if active == 'commands' %}active{% endif %}">Manage Commands</a>
+          <a href="/settings/email" class="{% if active == 'email' %}active{% endif %}">Email Settings</a>
+          <form method="post" action="/admin/logout" class="nav-form">
+            <button type="submit" class="nav-logout">Logout</button>
+          </form>
+        {% else %}
+          <a href="/admin/login" class="{% if active == 'admin' %}active{% endif %}">Admin Login</a>
+        {% endif %}
       </nav>
     </div>
   </header>

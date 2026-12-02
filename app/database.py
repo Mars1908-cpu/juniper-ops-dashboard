@@ -54,6 +54,21 @@ CREATE TABLE IF NOT EXISTS email_settings (
     send_alerts INTEGER DEFAULT 1,
     updated_at TEXT
 );
+
+CREATE TABLE IF NOT EXISTS admin_auth (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    username TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    salt_hex TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS custom_commands (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    command_text TEXT UNIQUE NOT NULL,
+    label TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 """
 
 
@@ -204,3 +219,47 @@ def save_email_settings(**fields):
                 f"VALUES (1, {placeholders}, datetime('now'))",
                 [fields[c] for c in cols],
             )
+
+
+# ---- admin auth (singleton row) -----------------------------------------
+
+def get_admin_auth():
+    with get_conn() as conn:
+        row = conn.execute("SELECT * FROM admin_auth WHERE id = 1").fetchone()
+        return dict(row) if row else None
+
+
+def set_admin_auth(username: str, password_hash: str, salt_hex: str):
+    with get_conn() as conn:
+        conn.execute(
+            "INSERT INTO admin_auth (id, username, password_hash, salt_hex) VALUES (1, ?, ?, ?) "
+            "ON CONFLICT(id) DO UPDATE SET username=excluded.username, password_hash=excluded.password_hash, "
+            "salt_hex=excluded.salt_hex, created_at=datetime('now')",
+            (username, password_hash, salt_hex),
+        )
+
+
+def delete_admin_auth():
+    with get_conn() as conn:
+        conn.execute("DELETE FROM admin_auth WHERE id = 1")
+
+
+# ---- custom commands -----------------------------------------------------
+
+def add_custom_command(command_text: str, label: str = None) -> int:
+    with get_conn() as conn:
+        cur = conn.execute(
+            "INSERT INTO custom_commands (command_text, label) VALUES (?, ?)",
+            (command_text, label),
+        )
+        return cur.lastrowid
+
+
+def get_custom_commands():
+    with get_conn() as conn:
+        return [dict(r) for r in conn.execute("SELECT * FROM custom_commands ORDER BY created_at")]
+
+
+def delete_custom_command(command_id: int):
+    with get_conn() as conn:
+        conn.execute("DELETE FROM custom_commands WHERE id = ?", (command_id,))

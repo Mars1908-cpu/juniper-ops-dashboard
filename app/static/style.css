@@ -405,3 +405,87 @@ button, .btn-primary, .btn-secondary {
   .dash-header { flex-direction: column; align-items: flex-start; }
   .span-2 { grid-column: span 1; }
 }
+
+.nav-form { margin: 0; }
+.nav-logout {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.nav-logout:hover { color: var(--text); background: rgba(255,255,255,.04); }
+
+.login-wrap { display: flex; justify-content: center; padding: 40px 0; }
+.login-card { max-width: 380px; width: 100%; text-align: center; }
+.login-icon {
+  display: flex; align-items: center; justify-content: center;
+  width: 48px; height: 48px; margin: 0 auto 14px;
+  border-radius: 12px;
+  background: rgba(99,102,241,.14);
+  color: var(--accent-2);
+}
+.login-card h1 { font-size: 20px; margin: 0 0 8px; }
+.login-card p { margin-bottom: 18px; }
+.form-grid.stacked { grid-template-columns: 1fr; text-align: left; }
+.form-grid.stacked button { justify-content: center; margin-top: 4px; }
+.login-hint { margin-top: 18px; margin-bottom: 0; }
+.login-hint code { background: var(--chip-bg, var(--panel-2)); padding: 2px 6px; border-radius: 5px; font-family: var(--mono); font-size: 11.5px; }
+
+.login-nudge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.login-nudge svg { flex-shrink: 0; color: var(--accent-2); }
+.login-nudge a { color: var(--accent-2); font-weight: 600; text-decoration: none; }
+.login-nudge a:hover { text-decoration: underline; }
+
+.suggestion-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+.suggestion-card { margin: 0; }
+.suggestion-button {
+  width: 100%;
+  text-align: left;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  transition: border-color .15s ease, transform .15s ease;
+}
+.suggestion-button:hover { border-color: var(--accent); transform: translateY(-1px); }
+.suggestion-button code { font-family: var(--mono); font-size: 12.5px; color: var(--accent-2); }
+
+.raw-box {
+  background: #0a0e13;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  font-size: 12px;
+  line-height: 1.5;
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--mono);
+  margin: 0;
+}
+.custom-command-block { margin-bottom: 16px; }
+.custom-command-block:last-child { margin-bottom: 0; }
+.custom-command-title { margin-bottom: 8px; }
+.custom-command-title code { font-family: var(--mono); font-size: 12.5px; color: var(--accent-2); }
+
+code { font-family: var(--mono); }

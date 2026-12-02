@@ -34,9 +34,11 @@ def _connect(switch: dict):
     )
 
 
-def collect_raw(switch: dict) -> dict:
-    """SSH into the switch and run the 6 configured show commands."""
+def collect_raw(switch: dict, extra_commands: list = None) -> tuple:
+    """SSH into the switch once, run the 6 built-in show commands plus any
+    admin-added custom commands, and return (raw, custom_output)."""
     raw = {}
+    custom_output = {}
     try:
         conn = _connect(switch)
     except NetmikoAuthenticationException as e:
@@ -53,10 +55,17 @@ def collect_raw(switch: dict) -> dict:
             except Exception as e:
                 raw[key] = f"<error running '{cmd}': {e}>"
                 logger.warning("Command %s failed on %s: %s", cmd, switch["host"], e)
+
+        for cmd in extra_commands or []:
+            try:
+                custom_output[cmd] = conn.send_command(cmd, read_timeout=30)
+            except Exception as e:
+                custom_output[cmd] = f"<error running '{cmd}': {e}>"
+                logger.warning("Custom command %s failed on %s: %s", cmd, switch["host"], e)
     finally:
         conn.disconnect()
 
-    return raw
+    return raw, custom_output
 
 
 # ---- parsing helpers ----------------------------------------------------
@@ -238,7 +247,7 @@ def evaluate_issues(summary: dict) -> list:
     return issues
 
 
-def parse_all(raw: dict):
+def parse_all(raw: dict, custom_output: dict = None):
     uptime = parse_uptime(raw.get("uptime", ""))
     chassis_alarms = parse_chassis_alarms(raw.get("chassis_alarms", ""))
     ntp_status = parse_ntp_status(raw.get("ntp_status", ""))
@@ -254,6 +263,7 @@ def parse_all(raw: dict):
         "ntp_associations": ntp_associations,
         "chassis_hardware": chassis_hardware,
         "bgp_summary": bgp_summary,
+        "custom_commands": custom_output or {},
     }
 
     metrics = {
@@ -272,7 +282,7 @@ def parse_all(raw: dict):
     return summary, metrics, issues
 
 
-def collect_and_parse(switch: dict):
-    raw = collect_raw(switch)
-    summary, metrics, issues = parse_all(raw)
+def collect_and_parse(switch: dict, extra_commands: list = None):
+    raw, custom_output = collect_raw(switch, extra_commands)
+    summary, metrics, issues = parse_all(raw, custom_output)
     return summary, metrics, issues, raw
