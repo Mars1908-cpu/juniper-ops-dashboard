@@ -16,7 +16,7 @@ NTP_REMOTES = [("10.0.0.1", ".GPS."), ("10.0.0.2", ".GPS.")]
 BGP_PEERS = [("10.0.0.21", "65001"), ("10.0.0.22", "65002"), ("10.0.0.23", "65003")]
 
 
-def _build_point(day_index: int, incident: bool, rng: random.Random):
+def _build_point(day_index: int, incident: bool, rng: random.Random, custom_commands: list = None):
     uptime_days = round(32 + day_index + rng.uniform(0, 0.9), 3)
     stratum = 2 if not incident else 16
     synchronized = not incident
@@ -82,6 +82,9 @@ def _build_point(day_index: int, incident: bool, rng: random.Random):
             "peers_down": peers_down,
             "peers": bgp_peers,
         },
+        "custom_commands": {
+            cmd: "<simulated demo data - no real command was run>" for cmd in (custom_commands or [])
+        },
     }
 
     metrics = {
@@ -117,12 +120,13 @@ def seed_demo_switch(num_days: int = 14) -> int:
     password_enc = crypto.encrypt("demo")
     switch_id = database.add_switch(name, DEMO_HOST, 22, "demo", password_enc, is_demo=True)
 
+    custom_commands = [c["command_text"] for c in database.get_custom_commands()]
     rng = random.Random(switch_id * 7919)
     incident_days = set(rng.sample(range(1, num_days), k=min(2, max(0, num_days - 1))))
 
     for day_index in range(num_days - 1, -1, -1):
         incident = day_index in incident_days
-        summary, metrics, issues, raw = _build_point(day_index, incident, rng)
+        summary, metrics, issues, raw = _build_point(day_index, incident, rng, custom_commands)
         collected_at = (datetime.utcnow() - timedelta(days=day_index)).strftime("%Y-%m-%d %H:%M:%S")
         database.save_collection_at(switch_id, collected_at, "success", summary, raw, issues)
         database.save_metrics_at(switch_id, collected_at, metrics)
@@ -130,10 +134,10 @@ def seed_demo_switch(num_days: int = 14) -> int:
     return switch_id
 
 
-def generate_live_point(switch_id: int):
+def generate_live_point(switch_id: int, custom_commands: list = None):
     """Used instead of a real SSH collection whenever 'Execute Now' or the daily
     scheduler runs against a demo switch - appends one new simulated data point."""
     rng = random.Random()
     incident = rng.random() < 0.15
-    summary, metrics, issues, raw = _build_point(0, incident, rng)
+    summary, metrics, issues, raw = _build_point(0, incident, rng, custom_commands)
     return summary, metrics, issues, raw

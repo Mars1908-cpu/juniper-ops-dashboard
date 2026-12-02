@@ -7,7 +7,7 @@
     <h1>Switches</h1>
     <p class="muted">Daily checks at 9:00 AM &middot; uptime, alarms, NTP, hardware, BGP</p>
   </div>
-  {% if not email_configured %}
+  {% if is_admin and not email_configured %}
   <a href="/settings/email" class="pill-warning">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
     Email not configured
@@ -15,6 +15,7 @@
   {% endif %}
 </div>
 
+{% if is_admin %}
 <section class="panel glow-panel">
   <h2><span class="num-badge">+</span>{% if switches %}Add Another Switch{% else %}Add Your First Switch{% endif %}</h2>
   <form method="post" action="/switches" class="form-grid">
@@ -48,13 +49,19 @@
     </form>
   </div>
 </section>
+{% else %}
+<section class="panel login-nudge">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+  <span><a href="/admin/login">Log in as admin</a> to add a switch, run checks on demand, or manage settings. This page stays viewable to anyone without logging in.</span>
+</section>
+{% endif %}
 
 <section>
   <h2 class="section-title">Your Switches</h2>
   {% if not switches %}
     <div class="empty-state">
       <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 17V9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8"/><path d="M2 17h20"/></svg>
-      <p>No switches added yet. Add one above, or click "Load Sample Data" to see the dashboard populated with a simulated switch.</p>
+      <p>No switches added yet.{% if is_admin %} Add one above, or click "Load Sample Data" to see the dashboard populated with a simulated switch.{% endif %}</p>
     </div>
   {% else %}
   <div class="switch-grid">
@@ -94,9 +101,11 @@
           <div class="badge badge-pending">pending first check</div>
         {% endif %}
       </a>
+      {% if is_admin %}
       <form method="post" action="/switches/{{ sw.id }}/delete" onsubmit="return confirm('Remove {{ sw.name }} and all its history?');" class="inline-delete">
         <button type="submit" class="link-danger">Remove</button>
       </form>
+      {% endif %}
     </div>
     {% endfor %}
   </div>

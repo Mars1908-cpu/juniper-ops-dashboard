@@ -18,8 +18,10 @@ def collect_one(switch_id: int, send_alert_if_issues: bool = True) -> dict:
     if not switch:
         return {"switch": None, "status": "missing", "issues": [], "error_message": "Switch not found"}
 
+    custom_commands = [c["command_text"] for c in database.get_custom_commands()]
+
     if switch.get("is_demo"):
-        summary, metrics, issues, raw = demo_data.generate_live_point(switch_id)
+        summary, metrics, issues, raw = demo_data.generate_live_point(switch_id, custom_commands)
         database.save_collection(switch_id, "success", summary, raw, issues)
         database.save_metrics(switch_id, metrics)
         settings = database.get_email_settings()
@@ -31,7 +33,7 @@ def collect_one(switch_id: int, send_alert_if_issues: bool = True) -> dict:
     creds["password"] = crypto.decrypt(switch["password_enc"])
 
     try:
-        summary, metrics, issues, raw = collect_and_parse(creds)
+        summary, metrics, issues, raw = collect_and_parse(creds, custom_commands)
         database.save_collection(switch_id, "success", summary, raw, issues)
         database.save_metrics(switch_id, metrics)
         logger.info("Collected data for switch %s (%s)", switch["name"], switch["host"])
