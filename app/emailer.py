@@ -1,3 +1,4 @@
+import html
 import logging
 import smtplib
 import ssl
@@ -91,19 +92,46 @@ def send_alert_email(switch_name: str, issues: list):
     return send_email(subject, html)
 
 
+def _custom_commands_html(switch_name: str, custom_commands: dict) -> str:
+    if not custom_commands:
+        return ""
+    blocks = ""
+    for cmd, output in custom_commands.items():
+        blocks += f"""
+        <div style="margin-bottom:14px;">
+          <div style="font-family:Consolas,Monaco,monospace;font-size:12.5px;color:#2563eb;margin-bottom:4px;">{html.escape(cmd)}</div>
+          <pre style="background:#f3f4f6;border:1px solid #e5e7eb;border-radius:6px;padding:10px 12px;font-size:11.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word;margin:0;font-family:Consolas,Monaco,monospace;">{html.escape(output)}</pre>
+        </div>
+        """
+    return f"""
+    <div style="margin-top:10px;margin-bottom:22px;">
+      <div style="font-weight:600;font-size:13.5px;margin-bottom:8px;">{html.escape(switch_name)} &mdash; custom command output</div>
+      {blocks}
+    </div>
+    """
+
+
 def send_daily_summary_email(results: list):
-    """results: list of dicts with keys switch, status, summary, issues."""
+    """results: list of dicts with keys switch, status, issues, error_message, custom_commands."""
     rows = ""
+    custom_sections = ""
     for r in results:
         status_color = "#16a34a" if r["status"] == "success" and not r["issues"] else ("#dc2626" if r["issues"] else "#f59e0b")
         issue_text = "; ".join(r["issues"]) if r["issues"] else ("OK" if r["status"] == "success" else r.get("error_message") or "Error")
         rows += f"""
         <tr>
-          <td style="padding:8px;border-bottom:1px solid #e5e7eb;">{r['switch']}</td>
-          <td style="padding:8px;border-bottom:1px solid #e5e7eb;color:{status_color};">{issue_text}</td>
+          <td style="padding:8px;border-bottom:1px solid #e5e7eb;">{html.escape(r['switch'] or '')}</td>
+          <td style="padding:8px;border-bottom:1px solid #e5e7eb;color:{status_color};">{html.escape(issue_text)}</td>
         </tr>
         """
-    html = f"""
+        custom_sections += _custom_commands_html(r["switch"] or "", r.get("custom_commands") or {})
+
+    custom_html = (
+        f"""<h3 style="color:#2563eb;margin-top:28px;">Custom Command Output</h3>{custom_sections}"""
+        if custom_sections else ""
+    )
+
+    body = f"""
     <div style="font-family:Segoe UI,Arial,sans-serif;">
       <h2 style="color:#2563eb;">Daily Juniper Status Summary</h2>
       <table style="border-collapse:collapse;width:100%;max-width:600px;">
@@ -115,7 +143,8 @@ def send_daily_summary_email(results: list):
         </thead>
         <tbody>{rows}</tbody>
       </table>
+      {custom_html}
       <p style="color:#6b7280;font-size:13px;margin-top:16px;">Sent automatically by Juniper Ops Dashboard, 9:00 AM daily check.</p>
     </div>
     """
-    return send_email("Daily Juniper Status Summary", html)
+    return send_email("Daily Juniper Status Summary", body)
