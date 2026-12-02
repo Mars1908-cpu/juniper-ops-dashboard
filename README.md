@@ -41,7 +41,8 @@ Exactly six commands per switch, nothing else:
   - an **alert email** the moment a check finds an active chassis alarm, an
     unsynchronized NTP state, or a down BGP peer
   - a **daily summary email** after the 9:00 AM run, covering every switch
-    in one table
+    in one table, plus the full output of any custom commands for each
+    switch (same text the dashboard shows)
 - **Load Sample Data** button (admin only) — seeds a demo switch with 14
   days of simulated history (including a couple of simulated "incident
   days") so the dashboard and graphs are fully populated without needing a
